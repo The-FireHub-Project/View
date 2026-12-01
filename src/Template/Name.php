@@ -91,6 +91,31 @@ final readonly class Name extends ValueObject {
     }
 
     /**
+     * ### Gets the relative template path
+     *
+     * Converts the logical template name into a slash-separated relative path without a file extension.
+     *
+     * <code>
+     * $name = new Name('users.profile.show');
+     *
+     * $name->path(); // 'users/profile/show'
+     * </code>
+     *
+     * @since 1.0.0
+     *
+     * @uses \FireHub\View\Template\Name::segments() To retrieve the template name segments.
+     * @uses \FireHub\Runtime\Str\SB\Delimiter::implode() To join the segments into a relative path.
+     *
+     * @return non-empty-string Relative template path without a file extension.
+     */
+    public function path ():string {
+
+        /** @var non-empty-string */
+        return Runtime\Str\SB\Delimiter::implode($this->segments(), '/');
+
+    }
+
+    /**
      * {@inheritDoc}
      *
      * <code>

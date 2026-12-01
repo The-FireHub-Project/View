@@ -15,7 +15,7 @@ namespace FireHub\View;
 
 use FireHub\Core\Boundary\Type\Enumerable;
 use FireHub\View\Data\Exception\ {
-    ImmutableDataException, MissingKeyException
+    ImmutableDataException, InvalidKeyException, MissingKeyException
 };
 use FireHub\Runtime;
 use ArrayAccess, Countable, Traversable;
@@ -47,18 +47,47 @@ use ArrayAccess, Countable, Traversable;
 final readonly class Data implements ArrayAccess, Countable, Enumerable {
 
     /**
+     * ### Presentation data values
+     * @since 1.0.0
+     *
+     * @var array<non-empty-string, TValue>
+     */
+    private array $values;
+
+    /**
      * ### Constructor
      * @since 1.0.0
+     *
+     * @uses \FireHub\View\Data::isValidKey() To determine whether the key is valid.
      *
      * @param array<non-empty-string, TValue> $values [optional] <p>
      * Named presentation data values.
      * </p>
      *
+     * @throws \FireHub\View\Data\Exception\InvalidKeyException If the key is invalid.
+     *
      * @return void
      */
-    public function __construct (
-        private array $values = []
-    ) {}
+    public function __construct (array $values = []) {
+
+        $validated = [];
+
+        foreach ($values as $key => $value) {
+
+            if (!self::isValidKey($key))
+                throw new InvalidKeyException(
+                    context: [
+                        'key' => $key
+                    ]
+                );
+
+            $validated[$key] = $value;
+
+        }
+
+        $this->values = $validated;
+
+    }
 
     /**
      * ### Counts presentation data values
@@ -95,6 +124,7 @@ final readonly class Data implements ArrayAccess, Countable, Enumerable {
      *
      * @since 1.0.0
      *
+     * @uses \FireHub\View\Data::isValidKey() To determine whether the key is valid.
      * @uses \FireHub\Runtime\Arr\Access::keyExists() To determine whether the key exists.
      *
      * @param non-empty-string $key <p>
@@ -105,7 +135,7 @@ final readonly class Data implements ArrayAccess, Countable, Enumerable {
      */
     public function has (string $key):bool {
 
-        return Runtime\Arr\Access::keyExists($this->values, $key);
+        return self::isValidKey($key) && Runtime\Arr\Access::keyExists($this->values, $key);
 
     }
 
@@ -120,19 +150,23 @@ final readonly class Data implements ArrayAccess, Countable, Enumerable {
      *
      * @since 1.0.0
      *
-     * @uses \FireHub\View\Data::has() To determine whether the key exists.
+     * @uses \FireHub\View\Data::isValidKey() To determine whether the key is valid.
      *
      * @param non-empty-string $key <p>
      * Presentation data key.
      * </p>
      *
+     * @throws \FireHub\View\Data\Exception\InvalidKeyException If the key is invalid.
      * @throws \FireHub\View\Data\Exception\MissingKeyException If the key does not exist.
      *
      * @return TValue Presentation data value.
      */
     public function get (string $key):mixed {
 
-        if (!$this->has($key))
+        if (!self::isValidKey($key))
+            throw new InvalidKeyException;
+
+        if (!Runtime\Arr\Access::keyExists($this->values, $key))
             throw new MissingKeyException;
 
         return $this->values[$key]; // @phpstan-ignore offsetAccess.notFound
@@ -155,6 +189,7 @@ final readonly class Data implements ArrayAccess, Countable, Enumerable {
      *
      * @template TDefault
      *
+     * @uses \FireHub\View\Data::isValidKey() To determine whether the key is valid.
      * @uses \FireHub\View\Data::has() To determine whether the key exists.
      *
      * @param non-empty-string $key <p>
@@ -164,11 +199,16 @@ final readonly class Data implements ArrayAccess, Countable, Enumerable {
      * Default value returned when the key does not exist.
      * </p>
      *
+     * @throws \FireHub\View\Data\Exception\InvalidKeyException If the key is invalid.
+     *
      * @return TValue|TDefault Presentation data value or the supplied default.
      */
     public function getOr (string $key, mixed $default):mixed {
 
-        return $this->has($key)
+        if (!self::isValidKey($key))
+            throw new InvalidKeyException;
+
+        return Runtime\Arr\Access::keyExists($this->values, $key)
             ? $this->values[$key] // @phpstan-ignore offsetAccess.notFound
             : $default;
 
@@ -225,7 +265,7 @@ final readonly class Data implements ArrayAccess, Countable, Enumerable {
      *
      * @since 1.0.0
      *
-     * @uses \FireHub\Runtime\DataIs::string() To determine whether the offset is a string.
+     * @uses \FireHub\View\Data::isValidKey() To determine whether the key is valid.
      *
      * @param mixed $offset <p>
      * Presentation data key.
@@ -235,7 +275,7 @@ final readonly class Data implements ArrayAccess, Countable, Enumerable {
      */
     public function offsetExists (mixed $offset):bool {
 
-        return Runtime\DataIs::string($offset) && isset($this->values[$offset]);
+        return self::isValidKey($offset) && isset($this->values[$offset]);
 
     }
 
@@ -250,21 +290,22 @@ final readonly class Data implements ArrayAccess, Countable, Enumerable {
      *
      * @since 1.0.0
      *
+     * @uses \FireHub\View\Data::isValidKey() To determine whether the key is valid.
      * @uses \FireHub\View\Data::get() To retrieve the required presentation data value.
-     * @uses \FireHub\Runtime\DataIs::string() To determine whether the offset is a string.
      *
      * @param mixed $offset <p>
      * Presentation data key.
      * </p>
      *
-     * @throws \FireHub\View\Data\Exception\MissingKeyException If the offset is invalid or does not exist.
+     * @throws \FireHub\View\Data\Exception\InvalidKeyException If the key is invalid.
+     * @throws \FireHub\View\Data\Exception\MissingKeyException If the key does not exist.
      *
      * @return TValue Presentation data value.
      */
     public function offsetGet (mixed $offset):mixed {
 
-        if ($offset === '' || !Runtime\DataIs::string($offset))
-            throw new MissingKeyException;
+        if (!self::isValidKey($offset))
+            throw new InvalidKeyException;
 
         return $this->get($offset);
 
@@ -320,6 +361,30 @@ final readonly class Data implements ArrayAccess, Countable, Enumerable {
     public function offsetUnset (mixed $offset):never {
 
         throw new ImmutableDataException;
+
+    }
+
+    /**
+     * ### Determines whether a presentation data key is valid
+     *
+     * A valid key is a non-empty string that retains its string representation when used as a PHP array key.
+     * @since 1.0.0
+     *
+     * @uses \FireHub\Runtime\DataIs::string() To determine whether the key is a string.
+     *
+     * @param mixed $key <p>
+     * Presentation data key.
+     * </p>
+     *
+     * @return bool True if the key is valid, false otherwise.
+     *
+     * @phpstan-assert-if-true non-empty-string $key
+     */
+    private static function isValidKey (mixed $key):bool {
+
+        return $key !== ''
+            && Runtime\DataIs::string($key)
+            && (string)(int)$key !== $key;
 
     }
 

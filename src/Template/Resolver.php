@@ -14,6 +14,7 @@
 namespace FireHub\View\Template;
 
 use FireHub\View\Template\Exception\TemplateNotFoundException;
+use FireHub\Runtime;
 
 /**
  * ### Template resolver
@@ -61,7 +62,10 @@ final readonly class Resolver {
      */
     public function __construct (Locator $locator, Locator ...$locators) {
 
-        $this->locators = [$locator, ...$locators];
+        /** @var non-empty-list<\FireHub\View\Template\Locator> $locators */
+        $locators = Runtime\Arr\Access::values([$locator, ...$locators]);
+
+        $this->locators = $locators;
 
     }
 

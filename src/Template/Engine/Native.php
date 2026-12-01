@@ -13,6 +13,7 @@
 
 namespace FireHub\View\Template\Engine;
 
+use FireHub\View\Data;
 use FireHub\View\Template\ {
     Engine, Source
 };
@@ -94,7 +95,7 @@ final readonly class Native implements Engine {
      * @throws \FireHub\View\Template\Exception\UnsupportedTemplateException If the template source is not supported.
      * @throws \FireHub\View\Template\Exception\TemplateRenderingException If the template fails to render.
      */
-    public function render (Source $source, array|object $data):string {
+    public function render (Source $source, Data $data):string {
 
         if (!$this->supports($source))
             throw new UnsupportedTemplateException(
@@ -159,13 +160,13 @@ final readonly class Native implements Engine {
      * @param non-empty-string $url <p>
      * PHP stream-compatible template location.
      * </p>
-     * @param array<non-empty-string, mixed>|object $data <p>
+     * @param \FireHub\View\Data<mixed> $data <p>
      * Presentation data available to the template.
      * </p>
      *
      * @return void
      */
-    private static function execute (string $url, array|object $data):void {
+    private static function execute (string $url, Data $data):void {
 
         require $url;
 

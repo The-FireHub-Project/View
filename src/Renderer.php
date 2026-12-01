@@ -109,7 +109,7 @@ final readonly class Renderer {
      * @uses \FireHub\View\Template\Resolver::resolve() To retrieve the matching template source.
      * @uses self::engine() To locate a compatible template engine.
      *
-     * @param \FireHub\View\View<array<non-empty-string, mixed>|object> $view <p>
+     * @param \FireHub\View\View $view <p>
      * View to inspect.
      * </p>
      *
@@ -155,7 +155,7 @@ final readonly class Renderer {
      * @uses \FireHub\View\View::template() To retrieve the logical template name.
      * @uses \FireHub\View\View::data() To retrieve the presentation data.
      *
-     * @param \FireHub\View\View<array<non-empty-string, mixed>|object> $view <p>
+     * @param \FireHub\View\View $view <p>
      * View to render.
      * </p>
      *

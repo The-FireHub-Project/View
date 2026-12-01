@@ -14,6 +14,7 @@
 namespace FireHub\View;
 
 use FireHub\View\Template\Name;
+use FireHub\Runtime;
 
 /**
  * ### Represents a view
@@ -21,6 +22,9 @@ use FireHub\View\Template\Name;
  * Encapsulates a logical template name and the presentation data associated with it.
  *
  * A view describes content to be rendered without performing template resolution, rendering, or output emission.
+ *
+ * Presentation data is normalized into an immutable Data collection regardless of its original representation.
+ * Existing Data collections are preserved without conversion.
  *
  * <code>
  * $view = new View(
@@ -30,26 +34,48 @@ use FireHub\View\Template\Name;
  * </code>
  *
  * @since 1.0.0
- *
- * @template TData of array<non-empty-string, mixed>|object
  */
 final readonly class View {
+
+    /**
+     * ### Presentation data
+     * @since 1.0.0
+     *
+     * @var \FireHub\View\Data<mixed>
+     */
+    private Data $data;
 
     /**
      * ### Constructor
      * @since 1.0.0
      *
+     * @uses \FireHub\Runtime\DataIs::array() To normalize the presentation data.
+     * @uses \FireHub\Runtime\ObjectModel\Metadata::properties() To normalize the presentation data.
+     *
      * @param \FireHub\View\Template\Name $template <p>
      * Logical template name.
      * </p>
-     * @param TData $data <p>
+     * @param array<non-empty-string, mixed>|object $data [optional] <p>
      * Presentation data associated with the view.
      * </p>
+     *
+     * @throws \FireHub\View\Data\Exception\InvalidKeyException If the key is invalid.
+     * @throws \FireHub\Runtime\Exception\ClassDoesntExistException If the class doesn't exist.
+     *
+     * @return void
      */
     public function __construct (
         private Name $template,
-        private array|object $data
-    ) {}
+        array|object $data
+    ) {
+
+        $this->data = match (true) {
+            $data instanceof Data => $data,
+            Runtime\DataIs::array($data) => new Data($data),
+            default => new Data(Runtime\ObjectModel\Metadata::properties($data)) // @phpstan-ignore argument.type
+        };
+
+    }
 
     /**
      * ### Gets the logical template name
@@ -79,14 +105,14 @@ final readonly class View {
      *     ['name' => 'John']
      * );
      *
-     * $view->data(); // ['name' => 'John']
+     * $view->data()->get('name'); // 'John'
      * </code>
      *
      * @since 1.0.0
      *
-     * @return TData Presentation data associated with the view.
+     * @return \FireHub\View\Data<mixed> Presentation data associated with the view.
      */
-    public function data ():array|object {
+    public function data ():Data {
 
         return $this->data;
 

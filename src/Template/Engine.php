@@ -13,6 +13,8 @@
 
 namespace FireHub\View\Template;
 
+use FireHub\View\Data;
+
 /**
  * ### Template engine
  *
@@ -45,12 +47,12 @@ interface Engine {
      * @param \FireHub\View\Template\Source $source <p>
      * Template source to render.
      * </p>
-     * @param array<non-empty-string, mixed>|object $data <p>
+     * @param \FireHub\View\Data<mixed> $data <p>
      * Presentation data available to the template.
      * </p>
      *
      * @return string Rendered template content.
      */
-    public function render (Source $source, array|object $data):string;
+    public function render (Source $source, Data $data):string;
 
 }

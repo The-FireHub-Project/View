@@ -96,8 +96,9 @@ final readonly class Locator {
      * @uses \FireHub\View\Template\Locator::path() To resolve the logical template name into a storage path.
      * @uses \FireHub\Core\Boundary\IO\Storage\Disk::exists() To determine whether the template exists.
      *
-     * @throws \FireHub\Foundation\IO\Storage\Exception\InvalidPathException If the resolved storage path is invalid.
-     * @throws \FireHub\Core\Exception\FireHubException If the storage operation fails.
+     * @throws \FireHub\Foundation\IO\Storage\Exception\InvalidPathException If the storage path is invalid.
+     * @throws \FireHub\Core\Exception\FireHubException If the condition is not met.
+     * @throws \FireHub\Core\Type\Exception\ValueObjectException If the exception is not a FireHubException.
      *
      * @return null|\FireHub\View\Template\Source Located template source, or null if the template does not exist.
      */

@@ -34,7 +34,7 @@ use FireHub\Core\Boundary\IO\Stream\Readable;
  * $source = new Source(
  *     new Name('users.show'),
  *     $disk,
- *     'users/show.php'
+ *     new Path('users/show.php')
  * );
  *
  * $contents = $source->contents();

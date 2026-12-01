@@ -35,7 +35,7 @@ use FireHub\Runtime;
  *
  * @extends \FireHub\Core\Type\ValueObject<non-empty-string>
  */
-final readonly class Name extends ValueObject{
+final readonly class Name extends ValueObject {
 
     /**
      * ### Constructor

@@ -13,7 +13,7 @@
 
 namespace FireHub\View\Template;
 
-use FireHub\View\Data;
+use FireHub\View\RenderingContext;
 
 /**
  * ### Template engine
@@ -39,20 +39,20 @@ interface Engine {
     public function supports (Source $source):bool;
 
     /**
-     * ### Renders a template
+     * ### Renders a template source
      *
-     * Interprets the template source using the provided presentation data and returns the rendered content.
+     * Processes the supplied template source within the current rendering context.
      * @since 1.0.0
      *
      * @param \FireHub\View\Template\Source $source <p>
      * Template source to render.
      * </p>
-     * @param \FireHub\View\Data<mixed> $data <p>
-     * Presentation data available to the template.
+     * @param \FireHub\View\RenderingContext $context <p>
+     * Execution environment associated with the rendering operation.
      * </p>
      *
      * @return string Rendered template content.
      */
-    public function render (Source $source, Data $data):string;
+    public function render (Source $source, RenderingContext $context):string;
 
 }

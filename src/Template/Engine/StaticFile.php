@@ -13,7 +13,7 @@
 
 namespace FireHub\View\Template\Engine;
 
-use FireHub\View\Data;
+use FireHub\View\RenderingContext;
 use FireHub\View\Template\ {
     Engine, Source
 };
@@ -37,9 +37,7 @@ use Throwable;
 final readonly class StaticFile implements Engine {
 
     /**
-     * ### Determines whether the template source is supported
-     *
-     * Supports static template sources with an .html or .htm file extension.
+     * {@inheritDoc}
      *
      * <code>
      * $engine = new StaticFile();
@@ -50,12 +48,6 @@ final readonly class StaticFile implements Engine {
      *
      * @uses \FireHub\View\Template\Source::path() To retrieve the template path.
      * @uses \FireHub\Runtime\Str\SB\Search::endsWith() To inspect the template file extension.
-     *
-     * @param \FireHub\View\Template\Source $source <p>
-     * Template source to inspect.
-     * </p>
-     *
-     * @return bool True if the template source is supported, false otherwise.
      */
     public function supports (Source $source):bool {
 
@@ -67,12 +59,7 @@ final readonly class StaticFile implements Engine {
     }
 
     /**
-     * ### Renders a static template source
-     *
-     * Retrieves the template contents directly from the underlying storage source without executing code
-     * or modifying the retrieved contents.
-     *
-     * Presentation data is accepted for compatibility with the template engine contract but is not used.
+     * {@inheritDoc}
      *
      * <code>
      * $engine = new StaticFile();
@@ -85,19 +72,10 @@ final readonly class StaticFile implements Engine {
      * @uses \FireHub\View\Template\Source::contents() To retrieve the template contents.
      * @uses \FireHub\View\Template\Source::name() To identify the template in exception context.
      *
-     * @param \FireHub\View\Template\Source $source <p>
-     * Template source to render.
-     * </p>
-     * @param \FireHub\View\Data<mixed> $data <p>
-     * Presentation data associated with the template.
-     * </p>
-     *
      * @throws \FireHub\View\Template\Exception\UnsupportedTemplateException If the source is not supported.
      * @throws \FireHub\View\Template\Exception\TemplateRenderingException If the template cannot be rendered.
-     *
-     * @return string Rendered template contents.
      */
-    public function render (Source $source, Data $data):string {
+    public function render (Source $source, RenderingContext $context):string {
 
         if (!$this->supports($source))
             throw new UnsupportedTemplateException(context: ['template' => $source->name()->value()]);

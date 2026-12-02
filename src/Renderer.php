@@ -152,6 +152,8 @@ final readonly class Renderer {
      * @uses \FireHub\View\Template\Resolver::resolve() To resolve the logical template name.
      * @uses self::engine() To select a compatible template engine.
      * @uses \FireHub\View\Template\Engine::render() To render the resolved template.
+     * @uses \FireHub\View\Template\Source::name() To retrieve the resolved template name.
+     * @uses \FireHub\View\Template\Source::path() To retrieve the resolved
      * @uses \FireHub\View\View::template() To retrieve the logical template name.
      * @uses \FireHub\View\View::data() To retrieve the presentation data.
      *
@@ -181,7 +183,10 @@ final readonly class Renderer {
                 ]
             );
 
-        return $engine->render($source, $view->data());
+        return $engine->render(
+            $source,
+            new RenderingContext($source->name(), $view->data())
+        );
 
     }
 

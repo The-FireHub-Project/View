@@ -65,10 +65,12 @@ final readonly class Native implements Engine {
      * <code>
      * $engine = new Native();
      *
-     * $content = $engine->render(
-     *     $source,
-     *     ['title' => 'Welcome to FireHub']
+     * $context = new \FireHub\View\Rendering\Context(
+     *     $source->name(),
+     *     new \FireHub\View\Data(['title' => 'Welcome to FireHub'])
      * );
+     *
+     * $content = $engine->render($source, $context);
      * </code>
      *
      * @since 1.0.0
@@ -143,11 +145,15 @@ final readonly class Native implements Engine {
     /**
      * ### Executes a native PHP template
      *
-     * Executes a trusted PHP template within a static function scope. Presentation data is exposed through the data
-     * variable.
+     * Executes a trusted PHP template within a static function scope.
+     *
+     * Presentation data and component content slots are exposed through the data and slots variables.
+     *
+     * Regular templates receive an empty slot collection, while component templates receive their supplied slots.
      * @since 1.0.0
      *
      * @uses \FireHub\View\Rendering\Context::data() To expose presentation data to the template.
+     * @uses \FireHub\View\Rendering\Context::slots() To expose component content slots to the template.
      *
      * @param non-empty-string $url <p>
      * Stream-compatible template location.
@@ -161,6 +167,8 @@ final readonly class Native implements Engine {
     private static function execute (string $url, Context $context):void {
 
         $data = $context->data();
+
+        $slots = $context->slots();
 
         require $url;
 

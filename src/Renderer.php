@@ -17,11 +17,12 @@ use FireHub\View\Template\ {
     Engine, Name, Resolver, Source
 };
 use FireHub\View\Rendering\ {
-    Context, Partials, Sections
+    Components, Context, Mode, Partials, Sections
 };
+use FireHub\View\Component\Slots;
 use FireHub\View\Template\Exception\UnsupportedTemplateException;
 use FireHub\View\Rendering\Exception\ {
-    CircularLayoutException, PartialRenderingException, SectionCaptureException
+    CircularLayoutException, ComponentRenderingException, PartialRenderingException, SectionCaptureException
 };
 
 /**
@@ -214,37 +215,49 @@ final readonly class Renderer {
      *
      * Resolves the current template, selects a compatible engine, and executes its rendering operation.
      *
-     * Regular templates may declare a parent layout. Partial templates cannot declare a parent layout.
+     * Regular view templates may declare a parent layout, while partial and component templates cannot.
      *
-     * All templates share the rendering operation's named sections and dependency tracking.
+     * Partials inherit the current rendering sections, whereas components receive independent rendering sections and
+     * explicitly supplied content slots.
+     *
+     * Template dependency tracking is preserved across all rendering modes to prevent circular dependencies.
+     *
      * @since 1.0.0
      *
-     * @uses \FireHub\View\Template\Resolver::resolve() To resolve the template source.
-     * @uses \FireHub\View\Template\Engine::render() To render the template.
-     * @uses \FireHub\View\Rendering\Context::layoutName() To retrieve the selected layout.
-     * @uses \FireHub\View\Rendering\Sections::activeName() To validate the section capture state.
      * @uses self::engine() To locate a compatible template engine.
+     * @uses self::renderTemplate() To render nested templates and parent layouts.
+     * @uses \FireHub\View\Rendering\Context::layoutName() To retrieve the selected parent layout.
+     * @uses \FireHub\View\Rendering\Mode::allowsLayout() To determine whether a parent layout is allowed.
+     * @uses \FireHub\View\Rendering\Sections::activeName() To validate the section capture state.
+     * @uses \FireHub\View\Template\Engine::render() To render the template.
+     * @uses \FireHub\View\Template\Resolver::resolve() To resolve the template source.
      *
      * @param \FireHub\View\Template\Name $name <p>
      * Logical name of the template to render.
      * </p>
      * @param \FireHub\View\Data<mixed> $data <p>
-     * Presentation data shared throughout the layout hierarchy.
+     * Presentation data associated with the current template.
      * </p>
      * @param \FireHub\View\Rendering\Sections $sections <p>
-     * Named rendering sections shared throughout the layout hierarchy.
+     * Named rendering sections associated with the current rendering hierarchy.
      * </p>
      * @param string $content [optional] <p>
      * Previously rendered child template content.
      * </p>
      * @param array<non-empty-string, true> $visited [optional] <p>
-     * Logical template names already visited within the current layout hierarchy.
+     * Logical template names already visited within the current rendering branch.
      * </p>
-     * @param bool $partial [optional] <p>
-     * Whether the template is being rendered as a partial.
+     * @param \FireHub\View\Rendering\Mode $mode [optional] <p>
+     * Rendering mode associated with the current template.
+     * </p>
+     * @param null|\FireHub\View\Component\Slots $slots [optional] <p>
+     * Content slots associated with the current component.
      * </p>
      *
-     * @throws \FireHub\View\Rendering\Exception\CircularLayoutException If a circular dependency is detected.
+     * @throws \FireHub\View\Rendering\Exception\CircularLayoutException If a circular layout dependency is detected.
+     * @throws \FireHub\View\Rendering\Exception\ComponentRenderingException If component rendering constraints are violated.
+     * @throws \FireHub\View\Rendering\Exception\PartialRenderingException If partial rendering constraints are violated.
+     * @throws \FireHub\View\Rendering\Exception\SectionCaptureException If the section capture state is invalid.
      * @throws \FireHub\View\Template\Exception\TemplateNotFoundException If the template cannot be resolved.
      * @throws \FireHub\View\Template\Exception\UnsupportedTemplateException If no compatible engine exists.
      * @throws \FireHub\View\Template\Exception\TemplateRenderingException If template rendering fails.
@@ -254,27 +267,24 @@ final readonly class Renderer {
      *
      * @return string Rendered template content.
      */
-    private function renderTemplate (Name $name, Data $data, Sections $sections, string $content = '', array $visited = [], bool $partial = false):string {
+    private function renderTemplate (Name $name, Data $data, Sections $sections, string $content = '', array $visited = [], Mode $mode = Mode::VIEW, ?Slots $slots = null):string {
 
         $key = 'template:'.$name->value();
 
-        if (isset($visited[$key])) {
-
-            if ($partial)
-                throw new PartialRenderingException(
-                    message: 'Circular partial template dependency detected',
-                    context: [
-                        'template' => $name->value()
-                    ]
-                );
-
-            throw new CircularLayoutException(
-                context: [
-                    'template' => $name->value()
-                ]
-            );
-
-        }
+        if (isset($visited[$key]))
+            throw match ($mode) {
+                Mode::VIEW => new CircularLayoutException(
+                    context: ['template' => $name->value()]
+                ),
+                Mode::PARTIAL => new PartialRenderingException(
+                    message: 'Circular partial template dependency detected.',
+                    context: ['template' => $name->value()]
+                ),
+                Mode::COMPONENT => new ComponentRenderingException(
+                    message: 'Circular component template dependency detected.',
+                    context: ['template' => $name->value()]
+                )
+            };
 
         $visited[$key] = true;
 
@@ -289,13 +299,23 @@ final readonly class Renderer {
             );
 
         $partials = new Partials(
-            fn(Name $partialName, Data $partialData):string => $this->renderTemplate(
-                $partialName,
-                $partialData,
+            fn(Name $partial_name, Data $partial_data):string => $this->renderTemplate(
+                $partial_name,
+                $partial_data,
                 $sections,
-                '',
-                $visited,
-                true
+                visited: $visited,
+                mode: Mode::PARTIAL
+            )
+        );
+
+        $components = new Components(
+            fn(Component $component):string => $this->renderTemplate(
+                $component->template(),
+                $component->data(),
+                new Sections,
+                visited: $visited,
+                mode: Mode::COMPONENT,
+                slots: $component->slots()
             )
         );
 
@@ -304,43 +324,56 @@ final readonly class Renderer {
             $data,
             content: $content,
             sections: $sections,
-            partials: $partials
+            partials: $partials,
+            components: $components,
+            slots: $slots
         );
 
-        $activeBefore = $sections->activeName()?->value();
+        $active_before = $sections->activeName()?->value();
 
         $rendered = $engine->render($source, $context);
 
-        $activeAfter = $sections->activeName()?->value();
+        $active_after = $sections->activeName()?->value();
 
-        if ($activeBefore !== $activeAfter)
+        if ($active_before !== $active_after)
             throw new SectionCaptureException(
-                message: 'Unexpected rendering section capture state',
-                context: [
-                    'template' => $name->value()
-                ]
+                message: 'Unexpected rendering section capture state.',
+                context: ['template' => $name->value()]
             );
 
         $layout = $context->layoutName();
 
-        if ($partial) {
+        if ($layout === null)
+            return $rendered;
 
-            if ($layout !== null)
-                throw new PartialRenderingException(
-                    message: 'Partial templates cannot declare a parent layout',
+        if (!$mode->allowsLayout())
+            throw match ($mode) {
+                Mode::PARTIAL => new PartialRenderingException(
+                    message: 'Partial templates cannot declare a parent layout.',
                     context: [
                         'template' => $name->value(),
                         'layout' => $layout->value()
                     ]
-                );
+                ),
+                Mode::COMPONENT => new ComponentRenderingException(
+                    message: 'Component templates cannot declare a parent layout.',
+                    context: [
+                        'template' => $name->value(),
+                        'layout' => $layout->value()
+                    ]
+                ),
+                Mode::VIEW => new CircularLayoutException(
+                    context: ['template' => $name->value()]
+                )
+            };
 
-            return $rendered;
-
-        }
-
-        return $layout === null
-            ? $rendered
-            : $this->renderTemplate($layout, $data, $sections, $rendered, $visited);
+        return $this->renderTemplate(
+            $layout,
+            $data,
+            $sections,
+            $rendered,
+            $visited
+        );
 
     }
 

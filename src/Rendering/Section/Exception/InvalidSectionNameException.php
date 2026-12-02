@@ -27,6 +27,6 @@ final class InvalidSectionNameException extends InvalidArgumentException {
      * ### Default exception message
      * @since 1.0.0
      */
-    protected const string DEFAULT_MESSAGE = 'Invalid rendering section name';
+    protected const string DEFAULT_MESSAGE = 'Invalid rendering section name.';
 
 }

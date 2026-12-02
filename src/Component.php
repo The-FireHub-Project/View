@@ -63,7 +63,7 @@ final readonly class Component {
      * @param \FireHub\View\Template\Name $template <p>
      * Logical component template name.
      * </p>
-     * @param array<non-empty-string, mixed>|object $data $data [optional] <p>
+     * @param array<non-empty-string, mixed>|object $data [optional] <p>
      * Component presentation data source.
      * </p>
      * @param array<array-key, mixed>|\FireHub\View\Component\Slots $slots [optional] <p>

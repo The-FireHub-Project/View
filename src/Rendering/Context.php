@@ -13,13 +13,16 @@
 
 namespace FireHub\View\Rendering;
 
-use FireHub\View\ {
-    Data, View
-};
+use FireHub\View\Data;
 use FireHub\View\Template\Name;
 use FireHub\View\Rendering\Section\Name as SectionName;
+use FireHub\View\ {
+    Component\Slots, Component
+};
 use FireHub\Foundation\Security\Escaper;
-use FireHub\View\Rendering\Exception\PartialRenderingException;
+use FireHub\View\Rendering\Exception\ {
+    ComponentRenderingException, PartialRenderingException
+};
 
 /**
  * ### Template rendering context
@@ -67,6 +70,12 @@ final readonly class Context {
      * @param null|\FireHub\View\Rendering\Partials $partials [optional] <p>
      * Partial rendering operation supplied by the active renderer.
      * </p>
+     * @param null|\FireHub\View\Rendering\Components $components [optional] <p>
+     * Component rendering operation supplied by the active renderer.
+     * </p>
+     * @param null|\FireHub\View\Component\Slots $slots [optional] <p>
+     * Content slots associated with the current component, if applicable.
+     * </p>
      *
      * @return void
      */
@@ -76,7 +85,9 @@ final readonly class Context {
         private Layout $layout = new Layout,
         private string $content = '',
         private Sections $sections = new Sections,
-        private ?Partials $partials = null
+        private ?Partials $partials = null,
+        private ?Components $components = null,
+        private ?Slots $slots = null
     ) {}
 
     /**
@@ -387,7 +398,7 @@ final readonly class Context {
      * @since 1.0.0
      *
      * @uses \FireHub\View\Rendering\Partials::render() To render the partial template.
-     * @uses \FireHub\View\Data\Data::from() To normalize presentation data.
+     * @uses \FireHub\View\Data::from() To normalize presentation data.
      *
      * @param non-empty-string|\FireHub\View\Template\Name $name <p>
      * Logical name of the partial template.
@@ -421,6 +432,118 @@ final readonly class Context {
             : Data::from($data);
 
         return $this->partials->render($name, $partial_data);
+
+    }
+
+    /**
+     * ### Renders a presentation component
+     *
+     * Renders a reusable component using its own template, presentation data, and content slots.
+     *
+     * Components do not inherit the current template's presentation data.
+     *
+     * An existing Component instance is used without modification. When a template name is provided, a new component
+     * is initialized using the supplied presentation data and slots.
+     *
+     * Rendered content is returned without additional escaping.
+     *
+     * <code>
+     * echo $context->component(
+     *     'components.card',
+     *     ['title' => 'User profile'],
+     *     [
+     *         'default' => '<p>User information</p>',
+     *         'footer' => '<button>Save</button>'
+     *     ]
+     * );
+     *
+     * echo $context->component(
+     *     new Component(
+     *         new Name('components.button'),
+     *         slots: ['default' => 'Save']
+     *     )
+     * );
+     * </code>
+     *
+     * @since 1.0.0
+     *
+     * @uses \FireHub\View\Rendering\Components::render() To render the presentation component.
+     *
+     * @param non-empty-string|\FireHub\View\Template\Name|\FireHub\View\Component $component <p>
+     * Existing component definition or logical component template name.
+     * </p>
+     * @param array<non-empty-string, mixed>|object $data [optional] <p>
+     * Presentation data used when creating a component from a template name.
+     * </p>
+     * @param array<array-key, mixed>|\FireHub\View\Component\Slots $slots [optional] <p>
+     * Component content slots used when creating a component from a template name.
+     * </p>
+     *
+     * @throws \FireHub\View\Rendering\Exception\ComponentRenderingException If component rendering is unavailable
+     * or arguments conflict with an existing component definition.
+     * @throws \FireHub\View\Template\Exception\InvalidTemplateNameException If the template name is invalid.
+     * @throws \FireHub\View\Component\Slot\Exception\InvalidSlotNameException If a slot name is invalid.
+     * @throws \FireHub\View\Component\Slot\Exception\InvalidSlotContentException If slot content is invalid.
+     * @throws \FireHub\View\Data\Exception\InvalidKeyException If a presentation data key is invalid.
+     * @throws \FireHub\View\Template\Exception\TemplateRenderingException If component rendering fails.
+     * @throws \FireHub\Core\Exception\FireHubException If the condition is not met.
+     * @throws \FireHub\Core\Type\Exception\ValueObjectException If the exception is not a FireHubException.
+     *
+     * @return string Rendered component content.
+     */
+    public function component (string|Name|Component $component, array|object $data = [], array|Slots $slots = []):string {
+
+        if ($this->components === null)
+            throw new ComponentRenderingException(
+                message: 'Component rendering is not available in the current rendering context.'
+            );
+
+        if ($component instanceof Component) {
+
+            if ($data !== [] || $slots !== [])
+                throw new ComponentRenderingException(
+                    message: 'Presentation data and slots cannot be supplied with an existing component.'
+                );
+
+            return $this->components->render($component);
+
+        }
+
+        $name = $component instanceof Name
+            ? $component
+            : new Name($component);
+
+        return $this->components->render(
+            new Component($name, $data, $slots)
+        );
+
+    }
+
+    /**
+     * ### Gets the current component content slots
+     *
+     * Returns the slots associated with the current component rendering context.
+     *
+     * Regular view and layout contexts receive an empty slot collection unless component slots were explicitly
+     * supplied when constructing the context.
+     *
+     * <code>
+     * $slots = $context->slots();
+     *
+     * echo $slots->default();
+     *
+     * echo $slots->getOr('footer', 'Default footer');
+     * </code>
+     *
+     * @since 1.0.0
+     *
+     * @uses \FireHub\View\Component\Slots::__construct() To initialize an empty slot collection when needed.
+     *
+     * @return \FireHub\View\Component\Slots Current component slots.
+     */
+    public function slots ():Slots {
+
+        return $this->slots ?? new Slots;
 
     }
 

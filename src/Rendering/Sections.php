@@ -290,6 +290,33 @@ final class Sections {
     }
 
     /**
+     * ### Gets the currently captured rendering section name
+     *
+     * Returns the active section name without changing its capture state.
+     *
+     * <code>
+     * $sections = new Sections();
+     *
+     * $sections->activeName(); // null
+     *
+     * $sections->start(new Name('sidebar'));
+     *
+     * $sections->activeName()?->value(); // 'sidebar'
+     *
+     * $sections->end();
+     * </code>
+     *
+     * @since 1.0.0
+     *
+     * @return null|\FireHub\View\Rendering\Section\Name Active section name, or null if none is being captured.
+     */
+    public function activeName ():?Name {
+
+        return $this->active;
+
+    }
+
+    /**
      * ### Gets all defined rendering sections
      *
      * <code>

@@ -13,10 +13,13 @@
 
 namespace FireHub\View\Rendering;
 
-use FireHub\View\Data;
+use FireHub\View\ {
+    Data, View
+};
 use FireHub\View\Template\Name;
 use FireHub\View\Rendering\Section\Name as SectionName;
 use FireHub\Foundation\Security\Escaper;
+use FireHub\View\Rendering\Exception\PartialRenderingException;
 
 /**
  * ### Template rendering context
@@ -61,6 +64,9 @@ final readonly class Context {
      * @param \FireHub\View\Rendering\Sections $sections [optional] <p>
      * Named rendering sections shared throughout the current layout hierarchy.
      * </p>
+     * @param null|\FireHub\View\Rendering\Partials $partials [optional] <p>
+     * Partial rendering operation supplied by the active renderer.
+     * </p>
      *
      * @return void
      */
@@ -69,7 +75,8 @@ final readonly class Context {
         private Data $data,
         private Layout $layout = new Layout,
         private string $content = '',
-        private Sections $sections = new Sections
+        private Sections $sections = new Sections,
+        private ?Partials $partials = null
     ) {}
 
     /**
@@ -348,6 +355,71 @@ final readonly class Context {
     public function endSection ():void {
 
         $this->sections->end();
+
+    }
+
+    /**
+     * ### Renders a partial template
+     *
+     * Renders another template within the current rendering hierarchy.
+     *
+     * When presentation data is omitted, the partial receives the current presentation data collection.
+     *
+     * Explicit presentation data is normalized into a separate collection and does not automatically inherit values
+     * from the parent template.
+     *
+     * Partial content is returned as rendered markup without additional escaping.
+     *
+     * <code>
+     * echo $context->partial('partials.header');
+     *
+     * echo $context->partial('partials.user', [
+     *     'name' => 'John',
+     *     'age' => 35
+     * ]);
+     *
+     * echo $context->partial(
+     *     new Name('partials.footer'),
+     *     new Data(['year' => 2026])
+     * );
+     * </code>
+     *
+     * @since 1.0.0
+     *
+     * @uses \FireHub\View\Rendering\Partials::render() To render the partial template.
+     *
+     * @param non-empty-string|\FireHub\View\Template\Name $name <p>
+     * Logical name of the partial template.
+     * </p>
+     * @param null|array<non-empty-string, mixed>|object $data [optional] <p>
+     * Presentation data for the partial.
+     *
+     * A null value inherits the current presentation data. Explicit arrays and objects replace that data.
+     * </p>
+     *
+     * @throws \FireHub\View\Rendering\Exception\PartialRenderingException If partial rendering is unavailable.
+     * @throws \FireHub\View\Template\Exception\TemplateRenderingException If partial rendering fails.
+     * @throws \FireHub\View\Data\Exception\InvalidKeyException If an explicit presentation data key is invalid.
+     * @throws \FireHub\View\Template\Exception\InvalidTemplateNameException If the template name is invalid.
+     * @throws \FireHub\Core\Exception\FireHubException If the condition is not met.
+     * @throws \FireHub\Core\Type\Exception\ValueObjectException If the exception is not a FireHubException.
+     *
+     * @return string Rendered partial template content.
+     */
+    public function partial (string|Name $name, array|object|null $data = null):string {
+
+        if ($this->partials === null)
+            throw new PartialRenderingException(
+                message: 'Partial rendering is not available in the current rendering context.'
+            );
+
+        $name = $name instanceof Name ? $name : new Name($name);
+
+        $partialData = $data === null
+            ? $this->data
+            : new View($name, $data)->data();
+
+        return $this->partials->render($name, $partialData);
 
     }
 

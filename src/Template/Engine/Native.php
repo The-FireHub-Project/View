@@ -33,16 +33,6 @@ use Throwable;
  * Templates are executed within an isolated function scope without access to the template engine instance.
  *
  * This engine does not provide a security sandbox and must only execute trusted template sources.
- *
- * <code>
- * $engine = new Native();
- *
- * $content = $engine->render(
- *     $source,
- *     ['name' => 'John']
- * );
- * </code>
- *
  * @since 1.0.0
  */
 final readonly class Native implements Engine {

@@ -66,7 +66,7 @@ final readonly class View {
      */
     public function __construct (
         private Name $template,
-        array|object $data
+        array|object $data = []
     ) {
 
         $this->data = match (true) {

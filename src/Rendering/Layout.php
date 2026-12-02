@@ -107,7 +107,7 @@ final class Layout {
      *
      * @return null|\FireHub\View\Template\Name Selected parent layout, or null if none is defined.
      */
-    public function name ():null|Name {
+    public function name ():?Name {
 
         return $this->name;
 

@@ -7,7 +7,7 @@
  * @copyright 2026-present The FireHub Project - All rights reserved
  * @license https://opensource.org/license/Apache-2-0 Apache License, Version 2.0
  *
- * @php-version >=8.2
+ * @php-version >=8.5
  * @package View
  */
 
@@ -16,9 +16,13 @@ namespace FireHub\View;
 use FireHub\View\Template\ {
     Engine, Name, Resolver, Source
 };
-use FireHub\View\Rendering\Context;
+use FireHub\View\Rendering\ {
+    Context, Sections
+};
 use FireHub\View\Template\Exception\UnsupportedTemplateException;
-use FireHub\View\Rendering\Exception\CircularLayoutException;
+use FireHub\View\Rendering\Exception\ {
+    CircularLayoutException, SectionCaptureException
+};
 
 /**
  * ### View renderer
@@ -171,7 +175,11 @@ final readonly class Renderer {
      */
     public function render (View $view):string {
 
-        return $this->renderTemplate($view->template(), $view->data());
+        return $this->renderTemplate(
+            $view->template(),
+            $view->data(),
+            new Sections
+        );
 
     }
 
@@ -206,7 +214,8 @@ final readonly class Renderer {
      *
      * Resolves and renders the current template before processing its selected parent layout.
      *
-     * Each template receives an independent rendering context while sharing the same presentation data.
+     * Each template receives an independent rendering context while sharing presentation data and named rendering
+     * sections throughout the layout hierarchy.
      * @since 1.0.0
      *
      * @uses \FireHub\View\Template\Resolver::resolve() To resolve the current template source.
@@ -218,6 +227,9 @@ final readonly class Renderer {
      * </p>
      * @param \FireHub\View\Data<mixed> $data <p>
      * Presentation data shared throughout the layout hierarchy.
+     * </p>
+     * @param \FireHub\View\Rendering\Sections $sections <p>
+     * Named rendering sections shared throughout the layout hierarchy.
      * </p>
      * @param string $content [optional] <p>
      * Previously rendered child template content.
@@ -236,14 +248,16 @@ final readonly class Renderer {
      *
      * @return string Rendered template content.
      */
-    private function renderTemplate (Name $name, Data $data, string $content = '', array $visited = []):string {
+    private function renderTemplate (Name $name, Data $data, Sections $sections, string $content = '', array $visited = []):string {
 
-        if (isset($visited[$name->value()]))
+        $key = 'template:'.$name->value();
+
+        if (isset($visited[$key]))
             throw new CircularLayoutException(context: [
                 'template' => $name->value()
             ]);
 
-        $visited[$name->value()] = true;
+        $visited[$key] = true;
 
         $source = $this->resolver->resolve($name);
 
@@ -256,16 +270,23 @@ final readonly class Renderer {
         $context = new Context(
             $source->name(),
             $data,
-            content: $content
+            content: $content,
+            sections: $sections
         );
 
         $rendered = $engine->render($source, $context);
+
+        if ($sections->isCapturing())
+            throw new SectionCaptureException(
+                message: 'A rendering section was not closed',
+                context: ['template' => $name->value()]
+            );
 
         $layout = $context->layoutName();
 
         return $layout === null
             ? $rendered
-            : $this->renderTemplate($layout, $data, $rendered, $visited);
+            : $this->renderTemplate($layout, $data, $sections, $rendered, $visited);
 
     }
 

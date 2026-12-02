@@ -15,6 +15,7 @@ namespace FireHub\View\Rendering;
 
 use FireHub\View\Data;
 use FireHub\View\Template\Name;
+use FireHub\View\Rendering\Section\Name as SectionName;
 use FireHub\Foundation\Security\Escaper;
 
 /**
@@ -57,6 +58,9 @@ final readonly class Context {
      * @param string $content [optional] <p>
      * Previously rendered child template content.
      * </p>
+     * @param \FireHub\View\Rendering\Sections $sections [optional] <p>
+     * Named rendering sections shared throughout the current layout hierarchy.
+     * </p>
      *
      * @return void
      */
@@ -64,7 +68,8 @@ final readonly class Context {
         private Name $template,
         private Data $data,
         private Layout $layout = new Layout,
-        private string $content = ''
+        private string $content = '',
+        private Sections $sections = new Sections
     ) {}
 
     /**
@@ -173,6 +178,176 @@ final readonly class Context {
     public function content ():string {
 
         return $this->content;
+
+    }
+
+    /**
+     * ### Defines a rendering section
+     *
+     * Stores rendered section content without applying additional escaping.
+     *
+     * <code>
+     * $context->setSection('title', 'FireHub');
+     *
+     * $context->setSection(new SectionName('sidebar'), '<nav>Navigation</nav>');
+     * </code>
+     *
+     * @since 1.0.0
+     *
+     * @uses \FireHub\View\Rendering\Sections::set() To define a rendering section.
+     *
+     * @param non-empty-string|\FireHub\View\Rendering\Section\Name $name <p>
+     * Rendering section name.
+     * </p>
+     * @param string $content <p>
+     * Rendered section content.
+     * </p>
+     *
+     * @throws \FireHub\View\Rendering\Exception\SectionAlreadyDefinedException If the section is already defined.
+     * @throws \FireHub\View\Rendering\Section\Exception\InvalidSectionNameException If the name is invalid.
+     * @throws \FireHub\Core\Exception\FireHubException If the condition is not met.
+     * @throws \FireHub\Core\Type\Exception\ValueObjectException If the exception is not a FireHubException.
+     *
+     * @return void
+     */
+    public function setSection (string|SectionName $name, string $content):void {
+
+        $this->sections->set(
+            $name instanceof SectionName ? $name : new SectionName($name),
+            $content
+        );
+
+    }
+
+    /**
+     * ### Determines whether a rendering section is defined
+     *
+     * <code>
+     * $context->hasSection('sidebar');
+     *
+     * $context->hasSection(new SectionName('sidebar'));
+     * </code>
+     *
+     * @since 1.0.0
+     *
+     * @uses \FireHub\View\Rendering\Sections::has() To determine whether the section is defined.
+     *
+     * @param non-empty-string|\FireHub\View\Rendering\Section\Name $name <p>
+     * Rendering section name.
+     * </p>
+     *
+     * @throws \FireHub\View\Rendering\Section\Exception\InvalidSectionNameException If the name is invalid.
+     * @throws \FireHub\Core\Exception\FireHubException If the condition is not met.
+     * @throws \FireHub\Core\Type\Exception\ValueObjectException If the exception is not a FireHubException.
+     *
+     * @return bool True if the section is defined, false otherwise.
+     */
+    public function hasSection (string|SectionName $name):bool {
+
+        return $this->sections->has(
+            $name instanceof SectionName ? $name : new SectionName($name)
+        );
+
+    }
+
+    /**
+     * ### Gets rendered section content
+     *
+     * Returns section content without applying additional escaping.
+     *
+     * Returns the supplied default content when the requested section is not defined.
+     *
+     * <code>
+     * echo $context->section('sidebar');
+     *
+     * echo $context->section(new SectionName('title'), 'FireHub');
+     * </code>
+     *
+     * @since 1.0.0
+     *
+     * @uses \FireHub\View\Rendering\Section\Name::__construct() To normalize the rendering section name.
+     * @uses \FireHub\View\Rendering\Sections::get() To retrieve rendered section content.
+     *
+     * @param non-empty-string|\FireHub\View\Rendering\Section\Name $name <p>
+     * Rendering section name.
+     * </p>
+     * @param string $default [optional] <p>
+     * Default content returned when the section is not defined.
+     * </p>
+     *
+     * @throws \FireHub\View\Rendering\Section\Exception\InvalidSectionNameException If the name is invalid.
+     * @throws \FireHub\Core\Exception\FireHubException If the condition is not met.
+     * @throws \FireHub\Core\Type\Exception\ValueObjectException If the exception is not a FireHubException.
+     *
+     * @return string Rendered section content or the supplied default content.
+     */
+    public function section (string|SectionName $name, string $default = ''):string {
+
+        return $this->sections->get(
+            $name instanceof SectionName ? $name : new SectionName($name),
+            $default
+        );
+
+    }
+
+    /**
+     * ### Starts capturing a rendering section
+     *
+     * <code>
+     * $context->startSection('sidebar');
+     *
+     * echo '<nav>Navigation</nav>';
+     *
+     * $context->endSection();
+     * </code>
+     *
+     * @since 1.0.0
+     *
+     * @uses \FireHub\View\Rendering\Section\Name::__construct() To normalize the rendering section name.
+     * @uses \FireHub\View\Rendering\Sections::start() To start capturing section content.
+     *
+     * @param non-empty-string|\FireHub\View\Rendering\Section\Name $name <p>
+     * Rendering section name.
+     * </p>
+     *
+     * @throws \FireHub\View\Rendering\Exception\SectionAlreadyDefinedException If the section is already defined.
+     * @throws \FireHub\View\Rendering\Exception\SectionCaptureException If section capturing cannot be started.
+     * @throws \FireHub\View\Rendering\Section\Exception\InvalidSectionNameException If the name is invalid.
+     * @throws \FireHub\Core\Exception\FireHubException If the condition is not met.
+     * @throws \FireHub\Core\Type\Exception\ValueObjectException If the exception is not a FireHubException.
+     *
+     * @return void
+     */
+    public function startSection (string|SectionName $name):void {
+
+        $this->sections->start(
+            $name instanceof SectionName ? $name : new SectionName($name)
+        );
+
+    }
+
+    /**
+     * ### Ends capturing a rendering section
+     *
+     * <code>
+     * $context->startSection('scripts');
+     *
+     * echo '<script src="/assets/main.js"></script>';
+     *
+     * $context->endSection();
+     * </code>
+     *
+     * @since 1.0.0
+     *
+     * @uses \FireHub\View\Rendering\Sections::end() To complete section capturing.
+     *
+     * @throws \FireHub\View\Rendering\Exception\SectionCaptureException If section capturing cannot be completed.
+     *
+     * @return void
+     */
+    public function endSection ():void {
+
+        $this->sections->end();
 
     }
 

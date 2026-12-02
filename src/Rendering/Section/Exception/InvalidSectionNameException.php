@@ -1,0 +1,32 @@
+<?php declare(strict_types = 1);
+
+/**
+ * This file is part of the FireHub Project ecosystem
+ *
+ * @author Danijel Galić <danijel.galic@outlook.com>
+ * @copyright 2026-present The FireHub Project - All rights reserved
+ * @license https://opensource.org/license/Apache-2-0 Apache License, Version 2.0
+ *
+ * @php-version >=8.3
+ * @package View
+ */
+
+namespace FireHub\View\Rendering\Section\Exception;
+
+use FireHub\Core\Exception\Runtime\InvalidArgumentException;
+
+/**
+ * ### Invalid section name exception
+ *
+ * Thrown when a rendering section name does not satisfy the required naming rules.
+ * @since 1.0.0
+ */
+final class InvalidSectionNameException extends InvalidArgumentException {
+
+    /**
+     * ### Default exception message
+     * @since 1.0.0
+     */
+    protected const string DEFAULT_MESSAGE = 'Invalid rendering section name';
+
+}

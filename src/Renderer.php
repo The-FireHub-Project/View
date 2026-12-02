@@ -14,9 +14,11 @@
 namespace FireHub\View;
 
 use FireHub\View\Template\ {
-    Engine, Resolver, Source
+    Engine, Name, Resolver, Source
 };
+use FireHub\View\Rendering\Context;
 use FireHub\View\Template\Exception\UnsupportedTemplateException;
+use FireHub\View\Rendering\Exception\CircularLayoutException;
 
 /**
  * ### View renderer
@@ -149,11 +151,7 @@ final readonly class Renderer {
      *
      * @since 1.0.0
      *
-     * @uses \FireHub\View\Template\Resolver::resolve() To resolve the logical template name.
-     * @uses self::engine() To select a compatible template engine.
-     * @uses \FireHub\View\Template\Engine::render() To render the resolved template.
-     * @uses \FireHub\View\Template\Source::name() To retrieve the resolved template name.
-     * @uses \FireHub\View\Template\Source::path() To retrieve the resolved
+     * @uses self::renderTemplate() To render the template and its parent layout hierarchy.
      * @uses \FireHub\View\View::template() To retrieve the logical template name.
      * @uses \FireHub\View\View::data() To retrieve the presentation data.
      *
@@ -161,8 +159,10 @@ final readonly class Renderer {
      * View to render.
      * </p>
      *
-     * @throws \FireHub\View\Template\Exception\TemplateNotFoundException If no registered locator contains the
-     * requested template.
+     * @throws \FireHub\View\Rendering\Exception\CircularLayoutException If a circular dependency is detected.
+     * @throws \FireHub\View\Template\Exception\TemplateNotFoundException If the template cannot be resolved.
+     * @throws \FireHub\View\Template\Exception\UnsupportedTemplateException If no compatible engine exists.
+     * @throws \FireHub\View\Template\Exception\TemplateRenderingException If template rendering fails.
      * @throws \FireHub\Foundation\IO\Storage\Exception\InvalidPathException If the storage path is invalid.
      * @throws \FireHub\Core\Exception\FireHubException If the condition is not met.
      * @throws \FireHub\Core\Type\Exception\ValueObjectException If the exception is not a FireHubException.
@@ -171,22 +171,7 @@ final readonly class Renderer {
      */
     public function render (View $view):string {
 
-        $source = $this->resolver->resolve($view->template());
-
-        $engine = $this->engine($source);
-
-        if ($engine === null)
-            throw new UnsupportedTemplateException(
-                context: [
-                    'template' => $source->name()->value(),
-                    'path' => $source->path()->value()
-                ]
-            );
-
-        return $engine->render(
-            $source,
-            new RenderingContext($source->name(), $view->data())
-        );
+        return $this->renderTemplate($view->template(), $view->data());
 
     }
 
@@ -213,6 +198,74 @@ final readonly class Renderer {
                 return $engine;
 
         return null;
+
+    }
+
+    /**
+     * ### Renders a template and its parent layout hierarchy
+     *
+     * Resolves and renders the current template before processing its selected parent layout.
+     *
+     * Each template receives an independent rendering context while sharing the same presentation data.
+     * @since 1.0.0
+     *
+     * @uses \FireHub\View\Template\Resolver::resolve() To resolve the current template source.
+     * @uses \FireHub\View\RenderingContext::layoutName() To retrieve the selected parent layout.
+     * @uses self::engine() To resolve a compatible template engine.
+     *
+     * @param \FireHub\View\Template\Name $name <p>
+     * Logical name of the template to render.
+     * </p>
+     * @param \FireHub\View\Data<mixed> $data <p>
+     * Presentation data shared throughout the layout hierarchy.
+     * </p>
+     * @param string $content [optional] <p>
+     * Previously rendered child template content.
+     * </p>
+     * @param array<non-empty-string, true> $visited [optional] <p>
+     * Logical template names already visited within the current layout hierarchy.
+     * </p>
+     *
+     * @throws \FireHub\View\Rendering\Exception\CircularLayoutException If a circular dependency is detected.
+     * @throws \FireHub\View\Template\Exception\TemplateNotFoundException If the template cannot be resolved.
+     * @throws \FireHub\View\Template\Exception\UnsupportedTemplateException If no compatible engine exists.
+     * @throws \FireHub\View\Template\Exception\TemplateRenderingException If template rendering fails.
+     * @throws \FireHub\Foundation\IO\Storage\Exception\InvalidPathException If the storage path is invalid.
+     * @throws \FireHub\Core\Exception\FireHubException If the condition is not met.
+     * @throws \FireHub\Core\Type\Exception\ValueObjectException If the exception is not a FireHubException.
+     *
+     * @return string Rendered template content.
+     */
+    private function renderTemplate (Name $name, Data $data, string $content = '', array $visited = []):string {
+
+        if (isset($visited[$name->value()]))
+            throw new CircularLayoutException(context: [
+                'template' => $name->value()
+            ]);
+
+        $visited[$name->value()] = true;
+
+        $source = $this->resolver->resolve($name);
+
+        $engine = $this->engine($source)
+            ?? throw new UnsupportedTemplateException(context: [
+                'template' => $name->value(),
+                'path' => $source->path()->value()
+            ]);
+
+        $context = new Context(
+            $source->name(),
+            $data,
+            content: $content
+        );
+
+        $rendered = $engine->render($source, $context);
+
+        $layout = $context->layoutName();
+
+        return $layout === null
+            ? $rendered
+            : $this->renderTemplate($layout, $data, $rendered, $visited);
 
     }
 

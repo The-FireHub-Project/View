@@ -13,7 +13,7 @@
 
 namespace FireHub\View\Template\Engine;
 
-use FireHub\View\RenderingContext;
+use FireHub\View\Rendering\Context;
 use FireHub\View\Template\ {
     Engine, Source
 };
@@ -75,7 +75,7 @@ final readonly class StaticFile implements Engine {
      * @throws \FireHub\View\Template\Exception\UnsupportedTemplateException If the source is not supported.
      * @throws \FireHub\View\Template\Exception\TemplateRenderingException If the template cannot be rendered.
      */
-    public function render (Source $source, RenderingContext $context):string {
+    public function render (Source $source, Context $context):string {
 
         if (!$this->supports($source))
             throw new UnsupportedTemplateException(context: ['template' => $source->name()->value()]);

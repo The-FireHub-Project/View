@@ -13,7 +13,7 @@
 
 namespace FireHub\View\Template\Engine;
 
-use FireHub\View\RenderingContext;
+use FireHub\View\Rendering\Context;
 use FireHub\View\Template\ {
     Engine, Source
 };
@@ -85,7 +85,7 @@ final readonly class Native implements Engine {
      * @throws \FireHub\View\Template\Exception\UnsupportedTemplateException If the template source is not supported.
      * @throws \FireHub\View\Template\Exception\TemplateRenderingException If the template fails to render.
      */
-    public function render (Source $source, RenderingContext $context):string {
+    public function render (Source $source, Context $context):string {
 
         if (!$this->supports($source))
             throw new UnsupportedTemplateException(
@@ -147,18 +147,18 @@ final readonly class Native implements Engine {
      * variable.
      * @since 1.0.0
      *
-     * @uses \FireHub\View\RenderingContext::data() To expose presentation data to the template.
+     * @uses \FireHub\View\Rendering\Context::data() To expose presentation data to the template.
      *
      * @param non-empty-string $url <p>
      * Stream-compatible template location.
      * </p>
-     * @param \FireHub\View\RenderingContext $context <p>
+     * @param \FireHub\View\Rendering\Context $context <p>
      * Current template rendering context.
      * </p>
      *
      * @return void
      */
-    private static function execute (string $url, RenderingContext $context):void {
+    private static function execute (string $url, Context $context):void {
 
         $data = $context->data();
 

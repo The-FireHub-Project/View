@@ -13,7 +13,7 @@
 
 namespace FireHub\View\Template;
 
-use FireHub\View\RenderingContext;
+use FireHub\View\Rendering\Context;
 
 /**
  * ### Template engine
@@ -47,12 +47,12 @@ interface Engine {
      * @param \FireHub\View\Template\Source $source <p>
      * Template source to render.
      * </p>
-     * @param \FireHub\View\RenderingContext $context <p>
+     * @param \FireHub\View\Rendering\Context $context <p>
      * Execution environment associated with the rendering operation.
      * </p>
      *
      * @return string Rendered template content.
      */
-    public function render (Source $source, RenderingContext $context):string;
+    public function render (Source $source, Context $context):string;
 
 }

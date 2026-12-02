@@ -7,14 +7,15 @@
  * @copyright 2026-present The FireHub Project - All rights reserved
  * @license https://opensource.org/license/Apache-2-0 Apache License, Version 2.0
  *
- * @php-version >=8.2
+ * @php-version >=8.5
  * @package View
  */
 
-namespace FireHub\View;
+namespace FireHub\View\Rendering;
 
-use FireHub\Foundation\Security\Escaper;
+use FireHub\View\Data;
 use FireHub\View\Template\Name;
+use FireHub\Foundation\Security\Escaper;
 
 /**
  * ### Template rendering context
@@ -27,7 +28,7 @@ use FireHub\View\Template\Name;
  * Each rendering operation receives its own rendering context.
  *
  * <code>
- * $context = new RenderingContext(
+ * $context = new Context(
  *     new Name('users.show'),
  *     new Data(['name' => 'John'])
  * );
@@ -38,7 +39,7 @@ use FireHub\View\Template\Name;
  *
  * @since 1.0.0
  */
-final readonly class RenderingContext {
+final readonly class Context {
 
     /**
      * ### Constructor
@@ -50,12 +51,20 @@ final readonly class RenderingContext {
      * @param \FireHub\View\Data<mixed> $data <p>
      * Presentation data associated with the current rendering operation.
      * </p>
+     * @param \FireHub\View\Rendering\Layout $layout [optional] <p>
+     * Layout state associated with the current template.
+     * </p>
+     * @param string $content [optional] <p>
+     * Previously rendered child template content.
+     * </p>
      *
      * @return void
      */
     public function __construct (
         private Name $template,
-        private Data $data
+        private Data $data,
+        private Layout $layout = new Layout,
+        private string $content = ''
     ) {}
 
     /**
@@ -89,6 +98,81 @@ final readonly class RenderingContext {
     public function data ():Data {
 
         return $this->data;
+
+    }
+
+    /**
+     * ### Defines the parent template layout
+     *
+     * Selects the parent layout to be rendered after the current template has been rendered.
+     *
+     * <code>
+     * $context->layout('layouts.main');
+     *
+     * // Alternatively, using a logical template name.
+     * $context->layout(new Name('layouts.main'));
+     * </code>
+     *
+     * @since 1.0.0
+     *
+     * @uses \FireHub\View\Rendering\Layout::define() To define the parent layout.
+     *
+     * @param non-empty-string|\FireHub\View\Template\Name $name <p>
+     * Logical name of the parent layout.
+     * </p>
+     *
+     * @throws \FireHub\View\Rendering\Exception\LayoutAlreadyDefinedException If a layout is already defined.
+     * @throws \FireHub\View\Template\Exception\InvalidTemplateNameException If the template name is invalid.
+     * @throws \FireHub\Core\Exception\FireHubException If the condition is not met.
+     * @throws \FireHub\Core\Type\Exception\ValueObjectException If the exception is not a FireHubException.
+     *
+     * @return void
+     */
+    public function layout (string|Name $name):void {
+
+        $this->layout->define($name instanceof Name ? $name : new Name($name));
+
+    }
+
+    /**
+     * ### Gets the selected parent layout
+     *
+     * <code>
+     * $context->layout('layouts.main');
+     *
+     * $context->layoutName()?->value(); // 'layouts.main'
+     * </code>
+     *
+     * @since 1.0.0
+     *
+     * @uses \FireHub\View\Rendering\Layout::name() To retrieve the selected parent layout.
+     *
+     * @return null|\FireHub\View\Template\Name Selected parent layout, or null if none is defined.
+     */
+    public function layoutName ():?Name {
+
+        return $this->layout->name();
+
+    }
+
+    /**
+     * ### Gets the rendered child template content
+     *
+     * Returns previously rendered child template content without applying additional escaping.
+     *
+     * The returned content is intended for insertion into the parent layout as rendered markup.
+     *
+     * <code>
+     * echo $context->content();
+     * </code>
+     *
+     * @since 1.0.0
+     *
+     * @return string Rendered child template content.
+     */
+    public function content ():string {
+
+        return $this->content;
 
     }
 

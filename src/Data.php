@@ -90,6 +90,53 @@ final readonly class Data implements ArrayAccess, Countable, Enumerable {
     }
 
     /**
+     * ### Creates presentation data from a supported data source
+     *
+     * Existing presentation data instances are returned without modification.
+     *
+     * View models provide their own presentation data, arrays are converted directly, and other objects are
+     * converted using their accessible properties.
+     *
+     * <code>
+     * $data = Data::from([
+     *     'name' => 'FireHub',
+     *     'version' => 1
+     * ]);
+     *
+     * $data->get('name'); // 'FireHub'
+     *
+     * $same = Data::from($data);
+     *
+     * $same === $data; // true
+     * </code>
+     *
+     * @since 1.0.0
+     *
+     * @uses \FireHub\Runtime\DataIs::array() To identify array data sources.
+     * @uses \FireHub\Runtime\ObjectModel\Metadata::properties() To retrieve object properties.
+     * @uses \FireHub\View\ViewModel::data() To retrieve view model presentation data.
+     *
+     * @param array<non-empty-string, mixed>|object $data $data <p>
+     * Presentation data source.
+     * </p>
+     *
+     * @throws \FireHub\View\Data\Exception\InvalidKeyException If a presentation data key is invalid.
+     * @throws \FireHub\Runtime\Exception\ClassDoesntExistException If the class doesn't exist.
+     *
+     * @return self<mixed> Normalized presentation data.
+     */
+    public static function from (array|object $data):self {
+
+        return match (true) {
+            $data instanceof self => $data,
+            $data instanceof ViewModel => $data->data(),
+            Runtime\DataIs::array($data) => new self($data),
+            default => new self(Runtime\ObjectModel\Metadata::properties($data)) // @phpstan-ignore argument.type
+        };
+
+    }
+
+    /**
      * ### Counts presentation data values
      *
      * <code>

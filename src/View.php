@@ -49,9 +49,7 @@ final readonly class View {
      * ### Constructor
      * @since 1.0.0
      *
-     * @uses \FireHub\View\ViewModel::data() To retrieve structured presentation data.
-     * @uses \FireHub\Runtime\DataIs::array() To normalize the presentation data.
-     * @uses \FireHub\Runtime\ObjectModel\Metadata::properties() To normalize the presentation data.
+     * @uses \FireHub\View\Data::from() To normalize presentation data into a Data collection.
      *
      * @param \FireHub\View\Template\Name $template <p>
      * Logical template name.
@@ -74,12 +72,7 @@ final readonly class View {
         array|object $data = []
     ) {
 
-        $this->data = match (true) {
-            $data instanceof Data => $data,
-            $data instanceof ViewModel => $data->data(),
-            Runtime\DataIs::array($data) => new Data($data),
-            default => new Data(Runtime\ObjectModel\Metadata::properties($data)) // @phpstan-ignore argument.type
-        };
+        $this->data = Data::from($data);
 
     }
 

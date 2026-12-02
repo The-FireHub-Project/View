@@ -387,6 +387,7 @@ final readonly class Context {
      * @since 1.0.0
      *
      * @uses \FireHub\View\Rendering\Partials::render() To render the partial template.
+     * @uses \FireHub\View\Data\Data::from() To normalize presentation data.
      *
      * @param non-empty-string|\FireHub\View\Template\Name $name <p>
      * Logical name of the partial template.
@@ -415,11 +416,11 @@ final readonly class Context {
 
         $name = $name instanceof Name ? $name : new Name($name);
 
-        $partialData = $data === null
+        $partial_data = $data === null
             ? $this->data
-            : new View($name, $data)->data();
+            : Data::from($data);
 
-        return $this->partials->render($name, $partialData);
+        return $this->partials->render($name, $partial_data);
 
     }
 

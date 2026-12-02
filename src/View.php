@@ -49,6 +49,7 @@ final readonly class View {
      * ### Constructor
      * @since 1.0.0
      *
+     * @uses \FireHub\View\ViewModel::data() To retrieve structured presentation data.
      * @uses \FireHub\Runtime\DataIs::array() To normalize the presentation data.
      * @uses \FireHub\Runtime\ObjectModel\Metadata::properties() To normalize the presentation data.
      *
@@ -57,6 +58,10 @@ final readonly class View {
      * </p>
      * @param array<non-empty-string, mixed>|object $data [optional] <p>
      * Presentation data associated with the view.
+     *
+     * Existing Data collections are preserved without conversion.
+     * View models provide their own normalized presentation data.
+     * Arrays and other objects are converted into a Data collection.
      * </p>
      *
      * @throws \FireHub\View\Data\Exception\InvalidKeyException If the key is invalid.
@@ -71,6 +76,7 @@ final readonly class View {
 
         $this->data = match (true) {
             $data instanceof Data => $data,
+            $data instanceof ViewModel => $data->data(),
             Runtime\DataIs::array($data) => new Data($data),
             default => new Data(Runtime\ObjectModel\Metadata::properties($data)) // @phpstan-ignore argument.type
         };

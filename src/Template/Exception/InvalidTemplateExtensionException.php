@@ -28,6 +28,6 @@ final class InvalidTemplateExtensionException extends InvalidArgumentException {
      *
      * @since 1.0.0
      */
-    protected const string DEFAULT_MESSAGE = 'Invalid template file extension';
+    protected const string DEFAULT_MESSAGE = 'Invalid template file extension.';
 
 }

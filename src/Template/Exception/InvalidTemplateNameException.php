@@ -28,6 +28,6 @@ final class InvalidTemplateNameException extends InvalidArgumentException {
      *
      * @since 1.0.0
      */
-    protected const string DEFAULT_MESSAGE = 'Invalid template name';
+    protected const string DEFAULT_MESSAGE = 'Invalid template name.';
 
 }

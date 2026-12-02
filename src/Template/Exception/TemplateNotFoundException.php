@@ -28,6 +28,6 @@ final class TemplateNotFoundException extends RuntimeException {
      *
      * @since 1.0.0
      */
-    protected const string DEFAULT_MESSAGE = 'Template not found';
+    protected const string DEFAULT_MESSAGE = 'Template not found.';
 
 }

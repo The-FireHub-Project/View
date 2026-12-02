@@ -28,6 +28,6 @@ class TemplateRenderingException extends RuntimeException {
      *
      * @since 1.0.0
      */
-    protected const string DEFAULT_MESSAGE = 'Unable to render template';
+    protected const string DEFAULT_MESSAGE = 'Unable to render template.';
 
 }

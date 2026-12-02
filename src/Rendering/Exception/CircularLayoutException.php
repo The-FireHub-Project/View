@@ -28,6 +28,6 @@ final class CircularLayoutException extends TemplateRenderingException {
      *
      * @since 1.0.0
      */
-    protected const string DEFAULT_MESSAGE = 'Circular template layout dependency detected';
+    protected const string DEFAULT_MESSAGE = 'Circular template layout dependency detected.';
 
 }

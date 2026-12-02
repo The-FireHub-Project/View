@@ -28,6 +28,6 @@ final class MissingKeyException extends OutOfBoundsException {
      *
      * @since 1.0.0
      */
-    protected const string DEFAULT_MESSAGE = 'Presentation data key does not exist';
+    protected const string DEFAULT_MESSAGE = 'Presentation data key does not exist.';
 
 }

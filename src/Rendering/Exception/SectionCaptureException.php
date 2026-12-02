@@ -28,6 +28,6 @@ final class SectionCaptureException extends TemplateRenderingException {
      *
      * @since 1.0.0
      */
-    protected const string DEFAULT_MESSAGE = 'Unable to capture rendering section content';
+    protected const string DEFAULT_MESSAGE = 'Unable to capture rendering section content.';
 
 }

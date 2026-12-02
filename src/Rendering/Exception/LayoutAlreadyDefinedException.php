@@ -28,6 +28,6 @@ final class LayoutAlreadyDefinedException extends TemplateRenderingException {
      *
      * @since 1.0.0
      */
-    protected const string DEFAULT_MESSAGE = 'Template layout has already been defined';
+    protected const string DEFAULT_MESSAGE = 'Template layout has already been defined.';
 
 }

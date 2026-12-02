@@ -29,6 +29,6 @@ final class PartialRenderingException extends TemplateRenderingException {
      *
      * @since 1.0.0
      */
-    protected const string DEFAULT_MESSAGE = 'Unable to render partial template';
+    protected const string DEFAULT_MESSAGE = 'Unable to render partial template.';
 
 }

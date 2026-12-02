@@ -28,6 +28,6 @@ final class InvalidKeyException extends InvalidArgumentException {
      *
      * @since 1.0.0
      */
-    protected const string DEFAULT_MESSAGE = 'Invalid presentation data key';
+    protected const string DEFAULT_MESSAGE = 'Invalid presentation data key.';
 
 }

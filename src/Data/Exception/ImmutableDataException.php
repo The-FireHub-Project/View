@@ -28,6 +28,6 @@ final class ImmutableDataException extends RuntimeException {
      *
      * @since 1.0.0
      */
-    protected const string DEFAULT_MESSAGE = 'Presentation data cannot be modified';
+    protected const string DEFAULT_MESSAGE = 'Presentation data cannot be modified.';
 
 }

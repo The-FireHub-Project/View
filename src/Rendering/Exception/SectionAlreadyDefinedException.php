@@ -28,6 +28,6 @@ final class SectionAlreadyDefinedException extends TemplateRenderingException {
      *
      * @since 1.0.0
      */
-    protected const string DEFAULT_MESSAGE = 'Rendering section has already been defined';
+    protected const string DEFAULT_MESSAGE = 'Rendering section has already been defined.';
 
 }

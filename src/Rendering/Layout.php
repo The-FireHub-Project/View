@@ -13,8 +13,8 @@
 
 namespace FireHub\View\Rendering;
 
-use FireHub\View\Rendering\Exception\LayoutAlreadyDefinedException;
 use FireHub\View\Template\Name;
+use FireHub\View\Rendering\Exception\LayoutAlreadyDefinedException;
 
 /**
  * ### Template layout state

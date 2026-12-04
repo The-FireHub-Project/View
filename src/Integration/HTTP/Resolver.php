@@ -16,41 +16,36 @@ namespace FireHub\View\Integration\HTTP;
 use FireHub\View\ {
     Renderer, View
 };
-use FireHub\Adapter\HTTP\Body\ {
-    Factory\Str as StrFactory, Factory as BodyFactory
-};
 use FireHub\Adapter\HTTP\ {
     ExecutionContext, Response
 };
-use FireHub\Adapter\HTTP\Response\ {
-    Factory\Html as HtmlFactory, Factory as ResponseFactory
+use FireHub\Adapter\HTTP\Body\ {
+    Factory as BodyFactory, Factory\Str as StringBodyFactory
 };
-use FireHub\Adapter\HTTP\Response\Resolver as ResponseResolver;
+use FireHub\Adapter\HTTP\Header\Content\Type;
+use FireHub\Adapter\HTTP\Negotiation\Selection;
+use FireHub\Adapter\HTTP\Response\ {
+    Factory as ResponseFactory, Factory\Html as HtmlResponseFactory, Resolver as ResponseResolver
+};
 use FireHub\Adapter\HTTP\Response\Resolver\Exception\UnsupportedResultException;
 use FireHub\Runtime;
 
 /**
- * ### HTTP response resolver for views
+ * ### HTTP view response resolver
  *
- * Resolves view instances into HTTP responses by rendering their templates and delegating HTTP body and
- * response creation to configurable factories.
+ * Resolves view results into HTML HTTP responses.
  *
- * The resolver is independent of the concrete HTTP body storage representation and response media type.
+ * Supports default HTML response generation and negotiated HTML representations encoded using UTF-8.
  *
- * By default, rendered content is returned as an HTML response backed by a string-based HTTP body.
+ * Content negotiation selections are evaluated before rendering to prevent the generation of unsupported response
+ * representations.
  *
- * The configured response factory must be compatible with the content produced by the renderer.
- *
- * This resolver does not perform content negotiation or automatic content format conversion.
+ * This resolver does not perform content negotiation, language translation, or content coding transformations.
  *
  * <code>
  * $resolver = new Resolver($renderer);
  *
- * $resolver = new Resolver(
- *     renderer: $renderer,
- *     body_factory: new \FireHub\Adapter\HTTP\Body\Factory\Stream,
- *     response_factory: new \FireHub\Adapter\HTTP\Response\Factory\Text
- * );
+ * $response = $resolver->resolve($view, $context, $selection);
  * </code>
  *
  * @since 1.0.0
@@ -62,68 +57,92 @@ final readonly class Resolver implements ResponseResolver {
      * @since 1.0.0
      *
      * @param \FireHub\View\Renderer $renderer <p>
-     * Renderer responsible for rendering views.
+     * View renderer responsible for generating rendered content.
      * </p>
      * @param \FireHub\Adapter\HTTP\Body\Factory $body_factory [optional] <p>
-     * Factory responsible for creating HTTP bodies from rendered content.
-     *
-     * Defaults to a string-based HTTP body factory.
+     * Factory responsible for creating HTTP response bodies.
      * </p>
      * @param \FireHub\Adapter\HTTP\Response\Factory $response_factory [optional] <p>
-     * Factory responsible for creating HTTP responses from prepared HTTP bodies.
-     *
-     * Defaults to an HTML HTTP response factory.
+     * Factory responsible for creating HTML HTTP responses.
      * </p>
      *
      * @return void
      */
     public function __construct (
         private Renderer $renderer,
-        private BodyFactory $body_factory = new StrFactory,
-        private ResponseFactory $response_factory = new HtmlFactory
+        private BodyFactory $body_factory = new StringBodyFactory,
+        private ResponseFactory $response_factory = new HtmlResponseFactory
     ) {}
 
     /**
-     * {@inheritDoc}
+     * ### Determines whether a view result can be resolved
+     *
+     * Supports view results when no negotiation selection is provided or when the selected representation is
+     * compatible with UTF-8 HTML content.
      *
      * <code>
      * $resolver->supports($view); // true
-     * $resolver->supports('Hello FireHub!'); // false
-     * $resolver->supports(null); // false
+     *
+     * $resolver->supports($view, $selection);
+     *
+     * $resolver->supports(['message' => 'Hello FireHub!']); // false
      * </code>
      *
      * @since 1.0.0
      *
+     * @uses \FireHub\Adapter\HTTP\Negotiation\Selection::mediaType() To retrieve the selected media type.
+     * @uses \FireHub\View\Integration\HTTP\Resolver::supportsMediaType() To determine media type compatibility.
+     *
+     * @param mixed $result <p>
+     * Action execution result.
+     * </p>
+     * @param null|\FireHub\Adapter\HTTP\Negotiation\Selection $selection [optional] <p>
+     * Selected HTTP representation, or null to use the default HTML representation.
+     * </p>
+     *
+     * @return bool True if the view result can be resolved, false otherwise.
+     *
      * @phpstan-assert-if-true \FireHub\View\View $result
      */
-    public function supports (mixed $result):bool {
+    public function supports (mixed $result, ?Selection $selection = null):bool {
 
-        return $result instanceof View;
+        return $result instanceof View
+            && ($selection === null || $this->supportsMediaType($selection->mediaType()));
 
     }
 
     /**
-     * {@inheritDoc}
+     * ### Resolves a view result into an HTTP response
+     *
+     * Renders the supplied view and transforms the rendered content into an HTML HTTP response.
+     *
+     * The selected representation must be compatible with the HTML content generated by this resolver.
      *
      * <code>
-     * $view = new View(
-     *     new \FireHub\View\Template\Name('hello'),
-     *     ['name' => 'FireHub']
-     * );
-     *
      * $response = $resolver->resolve($view, $context);
+     *
+     * $response = $resolver->resolve($view, $context, $selection);
      * </code>
      *
      * @since 1.0.0
      *
-     * @uses \FireHub\View\Integration\HTTP\Resolver::supports() To validate the supplied result.
-     * @uses \FireHub\View\Renderer::render() To render the supplied view.
-     * @uses \FireHub\Adapter\HTTP\Body\Factory::create() To create the HTTP body.
+     * @uses \FireHub\View\Integration\HTTP\Resolver::supports() To determine result compatibility.
+     * @uses \FireHub\View\Renderer::render() To render the view.
+     * @uses \FireHub\Adapter\HTTP\Body\Factory::create() To create the response body.
      * @uses \FireHub\Adapter\HTTP\Response\Factory::create() To create the HTTP response.
-     * @uses \FireHub\Runtime\Data::getDebugType() To provide debug information in case of unsupported result.
      *
-     * @throws \FireHub\Adapter\HTTP\Response\Resolver\Exception\UnsupportedResultException
-     * If the supplied result is not a view.
+     * @param mixed $result <p>
+     * Action execution result.
+     * </p>
+     * @param \FireHub\Adapter\HTTP\ExecutionContext $context <p>
+     * Current HTTP execution context.
+     * </p>
+     * @param null|\FireHub\Adapter\HTTP\Negotiation\Selection $selection [optional] <p>
+     * Selected HTTP representation, or null to use the default HTML representation.
+     * </p>
+     *
+     * @throws \FireHub\Adapter\HTTP\Response\Resolver\Exception\UnsupportedResultException If the action result or
+     * selected representation is not supported.
      * @throws \FireHub\View\Rendering\Exception\CircularLayoutException If a circular dependency is detected.
      * @throws \FireHub\View\Template\Exception\TemplateNotFoundException If the template cannot be resolved.
      * @throws \FireHub\View\Template\Exception\UnsupportedTemplateException If no compatible engine exists.
@@ -131,21 +150,60 @@ final readonly class Resolver implements ResponseResolver {
      * @throws \FireHub\Foundation\IO\Storage\Exception\InvalidPathException If the storage path is invalid.
      * @throws \FireHub\Core\Exception\FireHubException If the condition is not met.
      * @throws \FireHub\Core\Type\Exception\ValueObjectException If the exception is not a FireHubException.
+     *
+     * @return \FireHub\Adapter\HTTP\Response Resolved HTML HTTP response.
      */
-    public function resolve (mixed $result, ExecutionContext $context):Response {
+    public function resolve (mixed $result, ExecutionContext $context, ?Selection $selection = null):Response {
 
-        if (!$this->supports($result))
+        if (!$this->supports($result, $selection))
             throw new UnsupportedResultException(
                 context: [
-                    'type' => Runtime\Data::getDebugType($result)
+                    'type' => get_debug_type($result),
+                    'media_type' => $selection?->mediaType()->value() ?? 'default'
                 ]
             );
 
-        $content = $this->renderer->render($result);
+        return $this->response_factory->create(
+            $this->body_factory->create(
+                $this->renderer->render($result)
+            )
+        );
 
-        $body = $this->body_factory->create($content);
+    }
 
-        return $this->response_factory->create($body);
+    /**
+     * ### Determines whether a media type is supported
+     *
+     * Supports HTML media types without parameters or with an explicit UTF-8 charset parameter.
+     *
+     * Media types containing unsupported parameters are rejected.
+     * @since 1.0.0
+     *
+     * @uses \FireHub\Runtime\Str\SB\Casing::toLower() To normalize media type values.
+     * @uses \FireHub\Adapter\HTTP\Header\Item::content() To retrieve the underlying media type.
+     * @uses \FireHub\Adapter\HTTP\Header\Item::attributes() To retrieve media type parameters.
+     *
+     * @param \FireHub\Adapter\HTTP\Header\Content\Type $media_type <p>
+     * Selected response media type.
+     * </p>
+     *
+     * @return bool True if the media type is supported, false otherwise.
+     */
+    private function supportsMediaType (Type $media_type):bool {
+
+        if (Runtime\Str\SB\Casing::toLower($media_type->content()->value()) !== 'text/html')
+            return false;
+
+        foreach ($media_type->attributes()->all() as $parameter) {
+
+            $value = Runtime\Str\SB\Casing::toLower($parameter->value());
+
+            if ($value !== 'charset=utf-8' && $value !== 'charset="utf-8"')
+                return false;
+
+        }
+
+        return true;
 
     }
 
